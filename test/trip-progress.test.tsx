@@ -66,6 +66,13 @@ it("returns from a hidden past phase to today's phase and tolerates repeated tab
   const first = screen.getAllByRole("tab")[0];
   fireEvent.click(first);
   fireEvent.click(first);
+  fireEvent.keyDown(first, { key: "End" });
+  const last = screen.getAllByRole("tab").at(-1);
+  expect(document.activeElement).toBe(last);
+  expect(last?.getAttribute("aria-selected")).toBe("true");
+  fireEvent.keyDown(document.activeElement ?? first, { key: "ArrowRight" });
+  expect(document.activeElement).toBe(first);
+  expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(first.id);
   expect(first.getAttribute("aria-selected")).toBe("true");
   expect(screen.getByText(`${TRIP_DATA.phases[0].id} panel`)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Hide past days" }));
