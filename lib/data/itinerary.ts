@@ -1,3 +1,4 @@
+import type { DayWeatherWindow, WeatherValues } from "../weather-values";
 import { type Coordinates, VIENNA_AIRPORT } from "./trip";
 
 export type ActivityType = "activity" | "hike" | "drive" | "flight" | "train";
@@ -27,26 +28,7 @@ export interface DayWeatherLocation {
   elevationM?: number;
 }
 
-export interface DayWeatherWindow {
-  /** Human-readable activity window at the forecast point. */
-  label: string;
-  /** Inclusive local hours in Europe/Vienna time. */
-  startHour: number;
-  endHour: number;
-}
-
-export interface WeatherExposureForecast extends DayWeatherWindow {
-  highC: number;
-  lowC: number;
-  feelsHighC?: number;
-  feelsLowC?: number;
-  precipPct?: number;
-  precipMm?: number;
-  windKph?: number;
-  gustKph?: number;
-}
-
-export interface DayPlan {
+export interface DayPlan extends WeatherValues {
   isoDate: string;
   date: string;
   dayLabel: string;
@@ -57,8 +39,6 @@ export interface DayPlan {
   alternative?: string;
   alternativeLinks?: { label: string; href: string }[];
   activities: DayActivity[];
-  weather?: string;
-  weatherNote?: string;
   weatherSource?: "historical" | "forecast";
   /** Freshness of the resolved forecast, independent of its source. */
   weatherStatus?: "forecast" | "stale" | "unavailable" | "outside-window";
@@ -66,25 +46,6 @@ export interface DayPlan {
   weatherLocation?: DayWeatherLocation;
   /** Hours when the itinerary is actually exposed at weatherLocation. */
   weatherWindow?: DayWeatherWindow;
-  /** Structured forecast data — populated by resolveDaysWeather when live. */
-  weatherHighC?: number;
-  weatherLowC?: number;
-  weatherFeelsHighC?: number;
-  weatherFeelsLowC?: number;
-  weatherPrecipPct?: number;
-  weatherPrecipMm?: number;
-  weatherPrecipHours?: number;
-  weatherCode?: number;
-  weatherWindKph?: number;
-  weatherGustKph?: number;
-  weatherWindDirectionDeg?: number;
-  weatherUvMax?: number;
-  weatherSunrise?: string;
-  weatherSunset?: string;
-  /** Days between the forecast run and this trip day. */
-  weatherForecastLeadDays?: number;
-  /** Hourly forecast aggregated across weatherWindow. */
-  weatherExposure?: WeatherExposureForecast;
   /** Label shown when the day is still outside the forecast window, e.g. 'Live forecast opens Sep 2'. */
   weatherUnlocks?: string;
   accommodation?: string;

@@ -202,6 +202,19 @@ describe("weather resolver and last-good merge", () => {
     expect(snapshot.days[0]).not.toHaveProperty("accommodation");
   });
 
+  it("clears seasonal measurements omitted by a valid live forecast", async () => {
+    const days = [{ ...day(), weatherWindKph: 18 }];
+    const snapshot = await resolveDaysWeather(days, { now, fetcher: mockFetch() });
+    const live = await fetchWeatherSnapshot(undefined, mockFetch(snapshot));
+    expect(live.days[0].values).not.toHaveProperty("weatherWindKph");
+
+    const state = mergeWeatherSnapshot(days, null, live, now);
+    const [result] = applyWeatherState(days, state, now);
+    expect(result.weatherStatus).toBe("forecast");
+    expect(Object.hasOwn(result, "weatherWindKph")).toBe(true);
+    expect(result.weatherWindKph).toBeUndefined();
+  });
+
   it("deduplicates requests and limits hourly exposure to the matching day and window", async () => {
     const days = [day(), day("2026-10-03")];
     const fetcher = mockFetch(fixture(days.map((d) => d.isoDate)));
