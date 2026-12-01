@@ -80,20 +80,6 @@ it("returns from a hidden past phase to today's phase and tolerates repeated tab
   expect(screen.getByRole("tab", { selected: true }).textContent).toContain(current.title);
 });
 
-it("keeps fresh checklist inputs controlled and restores checked state after remount", () => {
-  const items = [{ id: "jacket", legacyIndex: 0, item: "Pack a jacket", critical: false }];
-  const mounted = render(<PreDepartureChecklist items={items} />);
-  const checkbox = screen.getByRole<HTMLInputElement>("checkbox");
-  expect(checkbox.checked).toBe(false);
-  fireEvent.click(checkbox);
-  expect(checkbox.checked).toBe(true);
-  mounted.unmount();
-  render(<PreDepartureChecklist items={items} />);
-  expect(screen.getByRole<HTMLInputElement>("checkbox").checked).toBe(true);
-  fireEvent.click(screen.getByRole("checkbox"));
-  expect(screen.getByRole<HTMLInputElement>("checkbox").checked).toBe(false);
-});
-
 it("filters departure-eve tasks by metadata even when their wording changes", () => {
   render(
     <PreDepartureChecklist

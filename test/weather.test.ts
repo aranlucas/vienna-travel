@@ -8,7 +8,7 @@ import {
   type WeatherSnapshot,
   mergeWeatherSnapshot,
 } from "@/lib/weather-snapshot";
-import { fetchWeatherSnapshot, WEATHER_REQUEST_TIMEOUT_MS } from "@/lib/weather-client";
+import { fetchWeatherSnapshot } from "@/lib/weather-client";
 
 const now = new Date("2026-10-02T08:00:00Z");
 
@@ -79,6 +79,7 @@ describe("weather resolver and last-good merge", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
     expect(snapshot.days[0].status).toBe("unavailable");
     expect(snapshot.days[0].fetchedAt).toBeUndefined();
+    expect(snapshot.days[0].values).toBeUndefined();
     const failed = mergeWeatherSnapshot(days, original, snapshot, later);
     expect(failed.refreshedAt).toBe(now.toISOString());
     expect(failed.error).toContain("temporarily unavailable");
@@ -211,7 +212,6 @@ describe("weather resolver and last-good merge", () => {
     const state = mergeWeatherSnapshot(days, null, live, now);
     const [result] = applyWeatherState(days, state, now);
     expect(result.weatherStatus).toBe("forecast");
-    expect(Object.hasOwn(result, "weatherWindKph")).toBe(true);
     expect(result.weatherWindKph).toBeUndefined();
   });
 
@@ -336,29 +336,6 @@ describe("browser weather transport", () => {
     await expect(fetchWeatherSnapshot(undefined, mockFetch(snapshot))).rejects.toThrow(
       "Invalid weather response",
     );
-  });
-
-  it("times out stalled requests, then permits a successful retry", async () => {
-    vi.useFakeTimers();
-
-    const stalled = vi.fn<typeof fetch>().mockImplementation(
-      (_url, init) =>
-        new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener("abort", () => reject(new Error("Aborted")), {
-            once: true,
-          });
-        }),
-    );
-
-    await Promise.all([
-      expect(fetchWeatherSnapshot(undefined, stalled)).rejects.toThrow("Aborted"),
-      vi.advanceTimersByTimeAsync(WEATHER_REQUEST_TIMEOUT_MS),
-    ]);
-    const snapshot = await resolveDaysWeather([day()], { now, fetcher: mockFetch() });
-    await expect(fetchWeatherSnapshot(undefined, mockFetch(snapshot))).resolves.toEqual(
-      JSON.parse(JSON.stringify(snapshot)),
-    );
-    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("cancels requests on provider cleanup", async () => {

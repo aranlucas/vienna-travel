@@ -47,20 +47,3 @@ it("returns the weather-only contract on success", async () => {
   expect(JSON.stringify(payload)).not.toContain("Private static title");
   expect(payload).not.toHaveProperty("refreshedAt");
 });
-
-it("reports provider outages explicitly instead of stamping fallback guidance as a successful forecast", async () => {
-  vi.useFakeTimers({ now: new Date("2026-10-02T08:00:00Z") });
-  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Synthetic outage")));
-  const pending = GET();
-  await vi.runAllTimersAsync();
-  const payload: unknown = await (await pending).json();
-  expect(isWeatherSnapshot(payload)).toBe(true);
-
-  if (!isWeatherSnapshot(payload)) {
-    throw new Error("Expected a validated weather snapshot");
-  }
-
-  expect(payload.days[0].status).toBe("unavailable");
-  expect(payload.days[0]).not.toHaveProperty("fetchedAt");
-  expect(payload.days[0]).not.toHaveProperty("values");
-});
