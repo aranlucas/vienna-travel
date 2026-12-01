@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { tripClock } from "@/lib/trip-clock";
 import { TripProgressContext, useTripProgress } from "./trip-progress-context";
@@ -23,13 +23,12 @@ export function TripProgressProvider({ children }: TripProgressProviderProps) {
     };
   }, []);
 
-  return (
-    <TripProgressContext.Provider
-      value={{ today: clock?.date ?? "", clock, showPast, setShowPast }}
-    >
-      {children}
-    </TripProgressContext.Provider>
+  const value = useMemo(
+    () => ({ today: clock?.date ?? "", clock, showPast, setShowPast }),
+    [clock, showPast],
   );
+
+  return <TripProgressContext.Provider value={value}>{children}</TripProgressContext.Provider>;
 }
 
 export function TripProgressControl() {
@@ -56,13 +55,4 @@ export function TripProgressControl() {
   );
 }
 
-/** Keep dated content recoverable through the shared full-trip control. */
-export function ThroughDate({ date, children }: ThroughDateProps) {
-  const { today, showPast } = useTripProgress();
-
-  return !today || showPast || date >= today ? children : null;
-}
-
 type TripProgressProviderProps = { children: ReactNode };
-
-type ThroughDateProps = { date: string; children: ReactNode };

@@ -39,13 +39,15 @@ export function weatherScope(day: DayPlan): string {
   ]);
 }
 
+const tripDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TRIP_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 export function forecastLeadDays(isoDate: string, now: Date): number {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TRIP_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
+  const parts = tripDateFormatter.formatToParts(now);
 
   const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
   const [year, month, day] = isoDate.split("-").map(Number);

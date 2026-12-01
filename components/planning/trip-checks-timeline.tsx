@@ -8,14 +8,16 @@ interface TripChecksTimelineProps {
   items: LiveCheckItem[];
 }
 
+const dueDateFormatter = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
 function formatDueDate(isoDate: string) {
-  return new Intl.DateTimeFormat("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${isoDate}T12:00:00Z`));
+  return dueDateFormatter.format(new Date(`${isoDate}T12:00:00Z`));
 }
 
 export function TripChecksTimeline({ items }: TripChecksTimelineProps) {

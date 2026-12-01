@@ -76,8 +76,12 @@ function formatLocalTime(isoLocal?: string): string {
   return `${hour % 12 || 12}:${match[2]} ${suffix}`;
 }
 
+function hasMeasurement(value: number | null | undefined): value is number {
+  return value !== null && value !== undefined;
+}
+
 function formatHours(hours?: number): string {
-  if (hours === null || hours === undefined) {
+  if (!hasMeasurement(hours)) {
     return "—";
   }
 
@@ -88,17 +92,19 @@ function formatHours(hours?: number): string {
   return `${hours.toFixed(hours < 10 ? 1 : 0)} hr${hours === 1 ? "" : "s"}`;
 }
 
+const refreshTimeFormatter = new Intl.DateTimeFormat("en-US", {
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "Europe/Vienna",
+  timeZoneName: "short",
+});
+
 function formatRefreshTime(isoDateTime: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Europe/Vienna",
-    timeZoneName: "short",
-  }).format(new Date(isoDateTime));
+  return refreshTimeFormatter.format(new Date(isoDateTime));
 }
 
 function compassDirection(degrees?: number): string {
-  if (degrees === null || degrees === undefined) {
+  if (!hasMeasurement(degrees)) {
     return "";
   }
 
@@ -377,214 +383,9 @@ export function TripWeatherOutlook() {
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {orderedDays.map((day) => {
-          const isLive =
-            day.weatherSource === "forecast" &&
-            day.weatherHighC !== null &&
-            day.weatherHighC !== undefined;
-
-          const hints = isLive ? gearHints(day) : [];
-          const windDirection = compassDirection(day.weatherWindDirectionDeg);
-          const horizon = forecastHorizon(day);
-          const highC = forecastHigh(day);
-          const lowC = forecastLow(day);
-          const feelsHighC = forecastFeelsHigh(day);
-          const feelsLowC = forecastFeelsLow(day);
-          const precipPct = forecastPrecipPct(day);
-          const precipMm = forecastPrecipMm(day);
-          const windKph = forecastWindKph(day);
-          const gustKph = forecastGustKph(day);
-
-          return (
-            <details
-              key={day.isoDate}
-              className={`rounded-xl border px-4 py-3 ${
-                isLive
-                  ? "border-slate-blue/30 bg-dark-card"
-                  : "border-forest-green/15 bg-dark-card/50"
-              }`}
-            >
-              <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="text-xl leading-none" aria-hidden="true">
-                    {isLive ? conditionEmoji(day.weatherCode) : "⏳"}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="truncate leading-tight font-medium text-cream">
-                      {day.date} · {day.title}
-                    </div>
-                    <div className="mbs-0.5 truncate text-xs text-cream-muted/75">
-                      {isLive
-                        ? `${toDisplay(highC, unit)}° / ${toDisplay(lowC, unit)}° · ${conditionLabel(day.weatherCode)}`
-                        : (day.weather ?? "Seasonal guidance")}
-                    </div>
-                  </div>
-                </div>
-                <span
-                  className={`shrink-0 rounded-full border px-2 py-0.5 text-caption-small font-medium tracking-label-compact uppercase ${horizon.className}`}
-                >
-                  {horizon.label}
-                </span>
-              </summary>
-
-              <div className="mbs-3 border-bs border-forest-green/15 pbs-3">
-                <div className="text-caption text-cream-muted/70">{locationLabel(day)}</div>
-
-                {isLive ? (
-                  <>
-                    <div className="mbs-2 text-xs text-cream-muted">
-                      {day.weatherExposure
-                        ? `Full-day signal · ${conditionLabel(day.weatherCode)}`
-                        : conditionLabel(day.weatherCode)}
-                      {day.weatherExposure && (
-                        <span className="text-blue-200/80">
-                          {" "}
-                          · {day.weatherExposure.label} ·{" "}
-                          {formatHour(day.weatherExposure.startHour)}–
-                          {formatHour(day.weatherExposure.endHour)}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="mbs-3 grid grid-cols-2 gap-2">
-                      <WeatherMetric
-                        label="Feels like"
-                        value={
-                          feelsHighC === null || feelsHighC === undefined
-                            ? "—"
-                            : `${toDisplay(feelsHighC, unit)}° / ${toDisplay(feelsLowC ?? feelsHighC, unit)}°`
-                        }
-                        detail={
-                          day.weatherExposure
-                            ? "Across the planned window"
-                            : "Afternoon / overnight"
-                        }
-                      />
-                      <WeatherMetric
-                        label="Precipitation"
-                        value={`${precipPct === null || precipPct === undefined ? "Chance n/a" : `${precipPct}%`} · ${formatPrecip(precipMm, unit)}`}
-                        detail={
-                          day.weatherExposure
-                            ? "Planned-window total"
-                            : formatHours(day.weatherPrecipHours)
-                        }
-                      />
-                      <WeatherMetric
-                        label="Wind"
-                        value={
-                          windKph === null || windKph === undefined
-                            ? "—"
-                            : `${day.weatherExposure || !windDirection ? "" : `${windDirection} `}${formatWind(windKph, unit)}`
-                        }
-                        detail={
-                          day.weatherExposure
-                            ? gustKph === null || gustKph === undefined
-                              ? "Peak in planned window"
-                              : `Peak window · gusts ${formatWind(gustKph, unit)}`
-                            : gustKph === null || gustKph === undefined
-                              ? undefined
-                              : `Gusts ${formatWind(gustKph, unit)}`
-                        }
-                      />
-                      <WeatherMetric
-                        label="UV max"
-                        value={
-                          day.weatherUvMax === null || day.weatherUvMax === undefined
-                            ? "—"
-                            : day.weatherUvMax.toFixed(1)
-                        }
-                        detail={
-                          (day.weatherUvMax ?? 0) >= 5 ||
-                          (day.weatherLocation?.elevationM ?? 0) >= 1500
-                            ? "Sun protection needed"
-                            : "Lower exposure"
-                        }
-                      />
-                      {day.weatherExposure &&
-                        day.weatherHighC !== null &&
-                        day.weatherHighC !== undefined &&
-                        day.weatherLowC !== null &&
-                        day.weatherLowC !== undefined && (
-                          <WeatherMetric
-                            label="Full-day range"
-                            value={`${toDisplay(day.weatherHighC, unit)}° / ${toDisplay(day.weatherLowC, unit)}°`}
-                            detail="Includes hours outside your visit"
-                          />
-                        )}
-                      <div className={day.weatherExposure ? "" : "col-span-2"}>
-                        <WeatherMetric
-                          label="Local daylight"
-                          value={`${formatLocalTime(day.weatherSunrise)} – ${formatLocalTime(day.weatherSunset)}`}
-                          detail="Sunrise to sunset at the forecast location"
-                        />
-                      </div>
-                    </div>
-
-                    {day.weatherStatus === "stale" && (
-                      <p className="mbs-3 text-xs leading-relaxed text-amber">
-                        Last forecast is stale
-                        {day.weatherFetchedAt
-                          ? `, fetched ${formatRefreshTime(day.weatherFetchedAt)}`
-                          : ""}
-                        . Recheck before relying on it.
-                      </p>
-                    )}
-                    {day.weatherNote && (
-                      <p className="mbs-3 text-xs leading-relaxed text-cream-muted/80">
-                        {day.weatherNote}
-                      </p>
-                    )}
-
-                    {hints.length > 0 && (
-                      <div className="mbs-3 flex flex-wrap gap-1.5 border-bs border-forest-green/15 pbs-3">
-                        {hints.map((hint) => (
-                          <span
-                            key={hint.label}
-                            className={`rounded-full border px-2 py-0.5 text-caption-small font-medium ${HINT_STYLES[hint.tone]}`}
-                          >
-                            {hint.label}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <div className="mbs-3 flex flex-1 flex-col">
-                    <div className="text-caption-small tracking-eyebrow text-cream-muted/50 uppercase">
-                      Typical September pattern
-                    </div>
-                    {day.weather && (
-                      <p className="mbs-2 text-sm leading-relaxed text-cream-muted">
-                        {day.weather}
-                      </p>
-                    )}
-                    {day.weatherStatus === "stale" && (
-                      <p className="mbs-3 text-xs leading-relaxed text-amber">
-                        Last forecast is stale
-                        {day.weatherFetchedAt
-                          ? `, fetched ${formatRefreshTime(day.weatherFetchedAt)}`
-                          : ""}
-                        . Recheck before relying on it.
-                      </p>
-                    )}
-                    {day.weatherNote && (
-                      <p className="mbs-2 text-xs leading-relaxed text-cream-muted/75">
-                        {day.weatherNote}
-                      </p>
-                    )}
-                    {day.weatherUnlocks && (
-                      <div className="mbs-auto pbs-4">
-                        <span className="inline-flex rounded-full border border-amber/25 bg-amber/10 px-2 py-0.5 text-caption-small font-medium tracking-label-medium text-amber uppercase">
-                          {day.weatherUnlocks}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </details>
-          );
-        })}
+        {orderedDays.map((day) => (
+          <DayWeatherCard key={day.isoDate} day={day} unit={unit} />
+        ))}
       </div>
 
       <p className="mbs-4 text-xs leading-relaxed text-cream-muted/55">
@@ -604,6 +405,201 @@ export function TripWeatherOutlook() {
     </section>
   );
 }
+
+function DayWeatherCard({ day, unit }: DayWeatherProps) {
+  const isLive = day.weatherSource === "forecast" && hasMeasurement(day.weatherHighC);
+
+  const hints = isLive ? gearHints(day) : [];
+  const horizon = forecastHorizon(day);
+  const highC = forecastHigh(day);
+  const lowC = forecastLow(day);
+
+  return (
+    <details
+      className={`rounded-xl border px-4 py-3 ${
+        isLive ? "border-slate-blue/30 bg-dark-card" : "border-forest-green/15 bg-dark-card/50"
+      }`}
+    >
+      <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="text-xl leading-none" aria-hidden="true">
+            {isLive ? conditionEmoji(day.weatherCode) : "⏳"}
+          </span>
+          <div className="min-w-0">
+            <div className="truncate leading-tight font-medium text-cream">
+              {day.date} · {day.title}
+            </div>
+            <div className="mbs-0.5 truncate text-xs text-cream-muted/75">
+              {isLive
+                ? `${toDisplay(highC, unit)}° / ${toDisplay(lowC, unit)}° · ${conditionLabel(day.weatherCode)}`
+                : (day.weather ?? "Seasonal guidance")}
+            </div>
+          </div>
+        </div>
+        <span
+          className={`shrink-0 rounded-full border px-2 py-0.5 text-caption-small font-medium tracking-label-compact uppercase ${horizon.className}`}
+        >
+          {horizon.label}
+        </span>
+      </summary>
+
+      <div className="mbs-3 border-bs border-forest-green/15 pbs-3">
+        <div className="text-caption text-cream-muted/70">{locationLabel(day)}</div>
+
+        {isLive ? (
+          <>
+            <div className="mbs-2 text-xs text-cream-muted">
+              {day.weatherExposure
+                ? `Full-day signal · ${conditionLabel(day.weatherCode)}`
+                : conditionLabel(day.weatherCode)}
+              {day.weatherExposure && (
+                <span className="text-blue-200/80">
+                  {" "}
+                  · {day.weatherExposure.label} · {formatHour(day.weatherExposure.startHour)}–
+                  {formatHour(day.weatherExposure.endHour)}
+                </span>
+              )}
+            </div>
+
+            <ForecastMetrics day={day} unit={unit} />
+
+            <StaleForecastNotice day={day} />
+            {day.weatherNote && (
+              <p className="mbs-3 text-xs leading-relaxed text-cream-muted/80">{day.weatherNote}</p>
+            )}
+
+            {hints.length > 0 && (
+              <div className="mbs-3 flex flex-wrap gap-1.5 border-bs border-forest-green/15 pbs-3">
+                {hints.map((hint) => (
+                  <span
+                    key={hint.label}
+                    className={`rounded-full border px-2 py-0.5 text-caption-small font-medium ${HINT_STYLES[hint.tone]}`}
+                  >
+                    {hint.label}
+                  </span>
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="mbs-3 flex flex-1 flex-col">
+            <div className="text-caption-small tracking-eyebrow text-cream-muted/50 uppercase">
+              Typical September pattern
+            </div>
+            {day.weather && (
+              <p className="mbs-2 text-sm leading-relaxed text-cream-muted">{day.weather}</p>
+            )}
+            <StaleForecastNotice day={day} />
+            {day.weatherNote && (
+              <p className="mbs-2 text-xs leading-relaxed text-cream-muted/75">{day.weatherNote}</p>
+            )}
+            {day.weatherUnlocks && (
+              <div className="mbs-auto pbs-4">
+                <span className="inline-flex rounded-full border border-amber/25 bg-amber/10 px-2 py-0.5 text-caption-small font-medium tracking-label-medium text-amber uppercase">
+                  {day.weatherUnlocks}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </details>
+  );
+}
+
+function StaleForecastNotice({ day }: Pick<DayWeatherProps, "day">) {
+  if (day.weatherStatus !== "stale") {
+    return null;
+  }
+
+  return (
+    <p className="mbs-3 text-xs leading-relaxed text-amber">
+      Last forecast is stale
+      {day.weatherFetchedAt ? `, fetched ${formatRefreshTime(day.weatherFetchedAt)}` : ""}. Recheck
+      before relying on it.
+    </p>
+  );
+}
+
+function ForecastMetrics({ day, unit }: DayWeatherProps) {
+  const feelsHighC = forecastFeelsHigh(day);
+  const feelsLowC = forecastFeelsLow(day);
+  const precipPct = forecastPrecipPct(day);
+  const precipMm = forecastPrecipMm(day);
+
+  return (
+    <div className="mbs-3 grid grid-cols-2 gap-2">
+      <WeatherMetric
+        label="Feels like"
+        value={
+          !hasMeasurement(feelsHighC)
+            ? "—"
+            : `${toDisplay(feelsHighC, unit)}° / ${toDisplay(feelsLowC ?? feelsHighC, unit)}°`
+        }
+        detail={day.weatherExposure ? "Across the planned window" : "Afternoon / overnight"}
+      />
+      <WeatherMetric
+        label="Precipitation"
+        value={`${!hasMeasurement(precipPct) ? "Chance n/a" : `${precipPct}%`} · ${formatPrecip(precipMm, unit)}`}
+        detail={day.weatherExposure ? "Planned-window total" : formatHours(day.weatherPrecipHours)}
+      />
+      <WindMetric day={day} unit={unit} />
+      <WeatherMetric
+        label="UV max"
+        value={day.weatherUvMax?.toFixed(1) ?? "—"}
+        detail={
+          (day.weatherUvMax ?? 0) >= 5 || (day.weatherLocation?.elevationM ?? 0) >= 1500
+            ? "Sun protection needed"
+            : "Lower exposure"
+        }
+      />
+      {day.weatherExposure &&
+        hasMeasurement(day.weatherHighC) &&
+        hasMeasurement(day.weatherLowC) && (
+          <WeatherMetric
+            label="Full-day range"
+            value={`${toDisplay(day.weatherHighC, unit)}° / ${toDisplay(day.weatherLowC, unit)}°`}
+            detail="Includes hours outside your visit"
+          />
+        )}
+      <div className={day.weatherExposure ? "" : "col-span-2"}>
+        <WeatherMetric
+          label="Local daylight"
+          value={`${formatLocalTime(day.weatherSunrise)} – ${formatLocalTime(day.weatherSunset)}`}
+          detail="Sunrise to sunset at the forecast location"
+        />
+      </div>
+    </div>
+  );
+}
+
+function WindMetric({ day, unit }: DayWeatherProps) {
+  const windDirection = compassDirection(day.weatherWindDirectionDeg);
+  const windKph = forecastWindKph(day);
+  const gustKph = forecastGustKph(day);
+
+  return (
+    <WeatherMetric
+      label="Wind"
+      value={
+        !hasMeasurement(windKph)
+          ? "—"
+          : `${day.weatherExposure || !windDirection ? "" : `${windDirection} `}${formatWind(windKph, unit)}`
+      }
+      detail={
+        day.weatherExposure
+          ? !hasMeasurement(gustKph)
+            ? "Peak in planned window"
+            : `Peak window · gusts ${formatWind(gustKph, unit)}`
+          : !hasMeasurement(gustKph)
+            ? undefined
+            : `Gusts ${formatWind(gustKph, unit)}`
+      }
+    />
+  );
+}
+
+type DayWeatherProps = { day: DayPlan; unit: Unit };
 
 type GearHint = { label: string; tone: HintTone };
 
