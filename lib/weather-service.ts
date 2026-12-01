@@ -6,10 +6,10 @@ import {
   forecastLeadDays,
   isForecastEligible,
   weatherScope,
-  weatherValues,
   type WeatherDaySnapshot,
   type WeatherSnapshot,
 } from "./weather-snapshot";
+import { weatherValues } from "./weather-values";
 
 const FORECAST_API = "https://api.open-meteo.com/v1/forecast";
 

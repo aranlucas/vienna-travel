@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { DayPlan } from "./tripData";
 import { WEATHER_REFRESH_MS } from "./weather-refresh";
+import { forecastValuesSchema, weatherValues, type WeatherValues } from "./weather-values";
 
 export const FORECAST_WINDOW_DAYS = 16;
 
@@ -8,28 +9,6 @@ import { TRIP_TIME_ZONE } from "./trip-clock";
 
 export const WEATHER_UNAVAILABLE =
   "Latest weather is temporarily unavailable. Keeping the last forecast or seasonal guidance.";
-
-const numericFields = [
-  "weatherHighC",
-  "weatherLowC",
-  "weatherFeelsHighC",
-  "weatherFeelsLowC",
-  "weatherPrecipPct",
-  "weatherPrecipMm",
-  "weatherPrecipHours",
-  "weatherCode",
-  "weatherWindKph",
-  "weatherGustKph",
-  "weatherWindDirectionDeg",
-  "weatherUvMax",
-  "weatherForecastLeadDays",
-] as const;
-
-const textFields = ["weather", "weatherNote", "weatherSunrise", "weatherSunset"] as const;
-
-const weatherFields = [...numericFields, ...textFields, "weatherExposure"] as const;
-
-export type WeatherValues = Pick<DayPlan, (typeof weatherFields)[number]>;
 
 export type WeatherDaySnapshot = {
   isoDate: string;
@@ -83,67 +62,6 @@ export function isForecastEligible(day: DayPlan, now: Date): boolean {
   return Boolean(day.weatherLocation) && lead >= 0 && lead < FORECAST_WINDOW_DAYS;
 }
 
-/** Project only weather fields, even if an endpoint accidentally sends a whole itinerary day. */
-export function weatherValues(day: WeatherValues): WeatherValues {
-  return {
-    weatherHighC: day.weatherHighC,
-    weatherLowC: day.weatherLowC,
-    weatherFeelsHighC: day.weatherFeelsHighC,
-    weatherFeelsLowC: day.weatherFeelsLowC,
-    weatherPrecipPct: day.weatherPrecipPct,
-    weatherPrecipMm: day.weatherPrecipMm,
-    weatherPrecipHours: day.weatherPrecipHours,
-    weatherCode: day.weatherCode,
-    weatherWindKph: day.weatherWindKph,
-    weatherGustKph: day.weatherGustKph,
-    weatherWindDirectionDeg: day.weatherWindDirectionDeg,
-    weatherUvMax: day.weatherUvMax,
-    weatherForecastLeadDays: day.weatherForecastLeadDays,
-    weather: day.weather,
-    weatherNote: day.weatherNote,
-    weatherSunrise: day.weatherSunrise,
-    weatherSunset: day.weatherSunset,
-    weatherExposure: day.weatherExposure,
-  };
-}
-
-const weatherContract = z
-  .object({
-    weatherHighC: z.number().optional(),
-    weatherLowC: z.number().optional(),
-    weatherFeelsHighC: z.number().optional(),
-    weatherFeelsLowC: z.number().optional(),
-    weatherPrecipPct: z.number().optional(),
-    weatherPrecipMm: z.number().optional(),
-    weatherPrecipHours: z.number().optional(),
-    weatherCode: z.number().optional(),
-    weatherWindKph: z.number().optional(),
-    weatherGustKph: z.number().optional(),
-    weatherWindDirectionDeg: z.number().optional(),
-    weatherUvMax: z.number().optional(),
-    weatherForecastLeadDays: z.number().optional(),
-    weather: z.string().optional(),
-    weatherNote: z.string().optional(),
-    weatherSunrise: z.string().optional(),
-    weatherSunset: z.string().optional(),
-    weatherExposure: z
-      .object({
-        label: z.string(),
-        startHour: z.number(),
-        endHour: z.number(),
-        highC: z.number(),
-        lowC: z.number(),
-        feelsHighC: z.number().optional(),
-        feelsLowC: z.number().optional(),
-        precipPct: z.number().optional(),
-        precipMm: z.number().optional(),
-        windKph: z.number().optional(),
-        gustKph: z.number().optional(),
-      })
-      .optional(),
-  })
-  .required({ weather: true, weatherHighC: true, weatherLowC: true });
-
 const timestamp = z.string().refine((value) => Number.isFinite(Date.parse(value)));
 
 const snapshotIdentity = z.object({
@@ -159,7 +77,7 @@ const snapshotContract = z
         snapshotIdentity.extend({
           status: z.literal("forecast"),
           fetchedAt: timestamp,
-          values: weatherContract,
+          values: forecastValuesSchema,
         }),
         snapshotIdentity.extend({
           status: z.enum(["outside-window", "unavailable"]),
