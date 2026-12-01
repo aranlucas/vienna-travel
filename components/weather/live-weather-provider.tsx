@@ -12,7 +12,6 @@ import { LiveWeatherContext } from "./live-weather-context";
 
 export function LiveWeatherPage({ children, staticDays }: LiveWeatherPageProps) {
   const [weatherState, setWeatherState] = useState<WeatherState | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const inFlightRef = useRef<Promise<void> | null>(null);
   const requestController = useRef<AbortController | null>(null);
@@ -22,65 +21,46 @@ export function LiveWeatherPage({ children, staticDays }: LiveWeatherPageProps) 
     staticDaysRef.current = staticDays;
   }, [staticDays]);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(() => {
     if (inFlightRef.current) {
       return inFlightRef.current;
     }
 
     const controller = new AbortController();
     requestController.current = controller;
+    setIsRefreshing(true);
 
-    const request = (async () => {
-      setIsRefreshing(true);
+    async function updateWeather() {
+      const payload = await fetchWeatherSnapshot(controller.signal).catch(() => null);
 
-      try {
-        const payload = await fetchWeatherSnapshot(controller.signal);
-
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        const next = mergeWeatherSnapshot(staticDaysRef.current, stateRef.current, payload);
-        stateRef.current = next;
-        setWeatherState(next);
-      } catch {
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        const next = mergeWeatherSnapshot(staticDaysRef.current, stateRef.current, null);
-        stateRef.current = next;
-        setWeatherState(next);
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoading(false);
-          setIsRefreshing(false);
-        }
+      if (controller.signal.aborted) {
+        return;
       }
-    })();
+
+      const next = mergeWeatherSnapshot(staticDaysRef.current, stateRef.current, payload);
+      stateRef.current = next;
+      setWeatherState(next);
+    }
+
+    const request = updateWeather().finally(() => {
+      if (!controller.signal.aborted) {
+        inFlightRef.current = null;
+        setIsRefreshing(false);
+      }
+    });
 
     inFlightRef.current = request;
 
-    try {
-      await request;
-    } finally {
-      if (inFlightRef.current === request) {
-        inFlightRef.current = null;
-      }
-    }
+    return request;
   }, []);
 
   useEffect(() => {
-    const refreshSafely = () => {
-      refresh().catch(() => {
-        setIsLoading(false);
-        setIsRefreshing(false);
-      });
+    const refreshWeather = () => {
+      refresh().catch(reportError);
     };
 
-    refreshSafely();
-
-    const interval = window.setInterval(refreshSafely, WEATHER_REFRESH_MS);
+    refreshWeather();
+    const interval = window.setInterval(refreshWeather, WEATHER_REFRESH_MS);
 
     const refreshIfStale = () => {
       if (document.visibilityState !== "visible") {
@@ -90,21 +70,19 @@ export function LiveWeatherPage({ children, staticDays }: LiveWeatherPageProps) 
       const lastSuccess = stateRef.current?.refreshedAt;
 
       if (Date.now() - (lastSuccess ? Date.parse(lastSuccess) : 0) >= FOCUS_REFRESH_AGE_MS) {
-        refreshSafely();
+        refreshWeather();
       }
     };
 
-    const refreshWhenOnline = refreshSafely;
-
     document.addEventListener("visibilitychange", refreshIfStale);
-    window.addEventListener("online", refreshWhenOnline);
+    window.addEventListener("online", refreshWeather);
 
     return () => {
       requestController.current?.abort();
       inFlightRef.current = null;
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", refreshIfStale);
-      window.removeEventListener("online", refreshWhenOnline);
+      window.removeEventListener("online", refreshWeather);
     };
   }, [refresh]);
 
@@ -113,6 +91,7 @@ export function LiveWeatherPage({ children, staticDays }: LiveWeatherPageProps) 
     [staticDays, weatherState],
   );
 
+  const isLoading = weatherState === null;
   const error = weatherState?.error ?? null;
   const refreshedAt = weatherState?.refreshedAt ?? null;
 

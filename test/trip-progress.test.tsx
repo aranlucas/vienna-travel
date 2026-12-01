@@ -1,11 +1,8 @@
 // @vitest-environment jsdom
+import { ThroughDate } from "@/components/planning/through-date";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import {
-  TripProgressProvider,
-  TripProgressControl,
-  ThroughDate,
-} from "@/components/planning/trip-progress";
+import { TripProgressProvider, TripProgressControl } from "@/components/planning/trip-progress";
 import { PreDepartureChecklist } from "@/components/planning/pre-departure-checklist";
 import { PhaseNav } from "@/components/phases/phase-nav";
 import { TRIP_DATA } from "@/lib/tripData";

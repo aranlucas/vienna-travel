@@ -33,8 +33,8 @@ export function PreDepartureChecklist({ items }: PreDepartureChecklistProps) {
         </p>
         <div className="h-1.5 min-w-24 flex-1 overflow-hidden rounded-full bg-forest-green/30">
           <div
-            className="h-full rounded-full bg-amber transition-all"
-            style={{ width: `${items.length ? Math.round((doneCount / items.length) * 100) : 0}%` }}
+            className="h-full origin-left rounded-full bg-amber motion-safe:transition-transform"
+            style={{ scale: `${items.length ? doneCount / items.length : 0} 1` }}
           />
         </div>
         <button
