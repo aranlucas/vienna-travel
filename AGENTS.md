@@ -36,7 +36,7 @@ Use `leaflet`/`react-leaflet` for interactive maps, `recharts` for elevation cha
 
 ## Tests: behavior and contracts
 
-- Before adding a test, identify the specific behavior, a credible mistake it should catch, and an independently justified expected result.
+- Before adding a test, name the specific behavior, a credible mistake the test catches, and an independently justified expected result.
 - Prefer small, fast, reliable tests whose failures identify the broken behavior. Use integration/E2E tests for interactions isolated tests cannot establish.
 - Do not reproduce implementation logic in assertions or mocks.
 - Protect contracts, not incidental internal structure.
