@@ -35,6 +35,13 @@ jobs:
           cache: true
           require-lockfile: true
 
+      - name: Restore Chromium binaries
+        id: chromium-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+
       - parallel:
           - name: Check privacy boundary
             run: pnpm check:privacy
@@ -91,3 +98,10 @@ jobs:
           fi
           cat /tmp/webmcp-repro.log
           grep -E 'promise resolved.*instead of rejecting' /tmp/webmcp-repro.log
+
+      - name: Save Chromium binaries from main
+        if: ${{ github.ref == 'refs/heads/main' && steps.chromium-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.chromium-cache.outputs.cache-primary-key }}
