@@ -6,6 +6,7 @@
     "prepare": "husky",
     "dev": "portless run next dev",
     "build": "next build",
+    "ci": "CI=1 TZ=Pacific/Kiritimati E2E_TELEMETRY_DISABLED=1 pnpm run --sequential check:privacy lint format:check typecheck test:run build test:e2e test:baseline",
     "check:privacy": "vitest run test/public-data.test.ts",
     "start": "next start",
     "lint": "oxlint .",
@@ -14,6 +15,7 @@
     "format:check": "oxfmt --check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest",
+    "test:baseline": "vitest run --mode historical-baseline",
     "test:run": "vitest run",
     "test:e2e": "e2e run --reporter list,junit"
   },
