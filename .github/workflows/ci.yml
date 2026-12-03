@@ -54,8 +54,8 @@ jobs:
           - name: Build
             run: pnpm build
 
-      - name: Install browser
-        run: pnpm exec e2e-web install chromium --with-deps
+          - name: Install browser
+            run: pnpm exec e2e-web install chromium --with-deps
 
       - name: End-to-end planning journey
         run: pnpm test:e2e
