@@ -35,6 +35,13 @@ jobs:
           cache: true
           require-lockfile: true
 
+      - name: Restore Chromium binaries
+        id: chromium-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+
       - parallel:
           - name: Check privacy boundary
             run: pnpm check:privacy
@@ -54,8 +61,8 @@ jobs:
           - name: Build
             run: pnpm build
 
-      - name: Install browser
-        run: pnpm exec e2e-web install chromium --with-deps
+          - name: Install browser
+            run: pnpm exec e2e-web install chromium --with-deps
 
       - name: End-to-end planning journey
         run: pnpm test:e2e
@@ -69,25 +76,11 @@ jobs:
           include-hidden-files: true
 
       - name: Prove regressions fail on the audited baseline
-        shell: bash
-        run: |
-          cp lib/timeline-events.ts /tmp/fixed-timeline.ts
-          cp components/webmcp/trip-web-mcp.tsx /tmp/fixed-webmcp.tsx
-          trap 'cp /tmp/fixed-timeline.ts lib/timeline-events.ts; cp /tmp/fixed-webmcp.tsx components/webmcp/trip-web-mcp.tsx' EXIT
-          git show 5f6845f:lib/timeline-events.ts > lib/timeline-events.ts
-          git show 5f6845f:components/webmcp/trip-web-mcp.tsx > components/webmcp/trip-web-mcp.tsx
-          if pnpm exec vitest run test/timeline-date.test.ts > /tmp/timeline-repro.log 2>&1; then
-            cat /tmp/timeline-repro.log
-            echo 'Expected baseline date regression to fail'
-            exit 1
-          fi
-          cat /tmp/timeline-repro.log
-          grep -F 'Tuesday, Sep 08' /tmp/timeline-repro.log
-          grep -F 'expected 480 to be 660' /tmp/timeline-repro.log
-          if pnpm exec vitest run test/webmcp.test.tsx > /tmp/webmcp-repro.log 2>&1; then
-            cat /tmp/webmcp-repro.log
-            echo 'Expected baseline invalid-input regression to fail'
-            exit 1
-          fi
-          cat /tmp/webmcp-repro.log
-          grep -E 'promise resolved.*instead of rejecting' /tmp/webmcp-repro.log
+        run: pnpm test:baseline
+
+      - name: Save Chromium binaries from main
+        if: ${{ github.ref == 'refs/heads/main' && steps.chromium-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.chromium-cache.outputs.cache-primary-key }}
