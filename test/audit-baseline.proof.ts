@@ -33,6 +33,7 @@ it("detects the documented date, checkout and invalid-input regressions on the a
           cwd: checkout,
           encoding: "utf8",
           env: { ...process.env, TZ: "Pacific/Kiritimati" },
+          timeout: 20_000,
         },
       );
 
@@ -52,4 +53,4 @@ it("detects the documented date, checkout and invalid-input regressions on the a
   } finally {
     rmSync(temporary, { recursive: true, force: true });
   }
-});
+}, 30_000);

@@ -58,9 +58,10 @@ export interface Phase {
   suggestedStopIds?: string[];
 }
 
-function withoutPhaseId<T extends PhaseMember>({ phaseId, ...value }: T): Omit<T, "phaseId"> {
-  void phaseId;
-
+function withoutPhaseId<T extends PhaseMember>({
+  phaseId: _phaseId,
+  ...value
+}: T): Omit<T, "phaseId"> {
   return value;
 }
 
