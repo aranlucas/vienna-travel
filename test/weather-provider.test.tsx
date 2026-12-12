@@ -2,6 +2,7 @@
 import React, { act, useEffect } from "react";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { TripProgressProvider } from "@/components/planning/trip-progress";
 import { LiveWeatherPage } from "@/components/weather/live-weather-provider";
 import { useLiveWeather } from "@/components/weather/live-weather-context";
 import { weatherScope } from "@/lib/weather-snapshot";
@@ -71,9 +72,11 @@ afterEach(() => {
 async function mount() {
   await act(async () => {
     container = render(
-      <LiveWeatherPage staticDays={[day]}>
-        <Consumer />
-      </LiveWeatherPage>,
+      <TripProgressProvider>
+        <LiveWeatherPage staticDays={[day]}>
+          <Consumer />
+        </LiveWeatherPage>
+      </TripProgressProvider>,
     ).container;
     await Promise.resolve();
   });
@@ -134,4 +137,83 @@ it("releases in-flight deduplication after a timeout so the next refresh can rec
   expect(fetcher).toHaveBeenCalledTimes(2);
   expect(container.textContent).toBe("forecast: 22");
   expect(current.error).toBeNull();
+});
+
+it("loads a newly eligible forecast at Vienna midnight between weather polls", async () => {
+  // October 2 enters the 16-day forecast window on September 17 in Vienna.
+  const before = "2026-09-16T21:58:00Z";
+  const midnight = "2026-09-16T22:00:00Z";
+  vi.setSystemTime(new Date(before));
+
+  const fetcher = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(
+      Response.json({
+        checkedAt: before,
+        days: [{ isoDate: day.isoDate, scope: weatherScope(day), status: "outside-window" }],
+      }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({
+        checkedAt: midnight,
+        days: [{ ...good.days[0], fetchedAt: midnight }],
+      }),
+    );
+
+  vi.stubGlobal("fetch", fetcher);
+  await mount();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(60_000);
+  });
+  expect(current.days[0].weatherStatus).toBe("outside-window");
+  expect(fetcher).toHaveBeenCalledTimes(1);
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(60_000);
+  });
+  expect(container.textContent).toBe("forecast: 22");
+});
+
+it("does not let a refresh from yesterday hide the new Vienna forecast", async () => {
+  const before = "2026-09-16T21:59:00Z";
+  const midnight = "2026-09-16T22:00:00Z";
+  vi.setSystemTime(new Date(before));
+
+  const old = {
+    checkedAt: before,
+    days: [{ isoDate: day.isoDate, scope: weatherScope(day), status: "outside-window" }],
+  };
+
+  const late = Promise.withResolvers<Response>();
+
+  const fetcher = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json(old))
+    .mockReturnValueOnce(late.promise)
+    .mockResolvedValueOnce(
+      Response.json({
+        checkedAt: midnight,
+        days: [{ ...good.days[0], fetchedAt: midnight }],
+      }),
+    );
+
+  vi.stubGlobal("fetch", fetcher);
+  await mount();
+  let oldRefresh: Promise<void>;
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(59_000);
+    oldRefresh = current.refresh();
+  });
+  expect(current.isRefreshing).toBe(true);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1_000);
+  });
+  expect(container.textContent).toBe("forecast: 22");
+  await act(async () => {
+    late.resolve(Response.json(old));
+    await oldRefresh;
+  });
+  expect(container.textContent).toBe("forecast: 22");
+  expect(current.refreshedAt).toBe(midnight);
+  expect(current.isRefreshing).toBe(false);
 });
