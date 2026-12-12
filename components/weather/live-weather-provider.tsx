@@ -42,11 +42,20 @@ export function LiveWeatherPage({ children, staticDays }: LiveWeatherPageProps) 
     requestController.current = controller;
     setIsRefreshing(true);
 
-    async function updateWeather() {
+    async function updateWeather(): Promise<void> {
       const payload = await fetchWeatherSnapshot(controller.signal).catch(() => null);
 
       if (controller.signal.aborted) {
         return;
+      }
+
+      // The request can settle after Vienna midnight but before the next trip clock tick.
+      const responseDay = tripClock().date;
+
+      if (responseDay !== lastRequestDay.current) {
+        lastRequestDay.current = responseDay;
+
+        return updateWeather();
       }
 
       const next = mergeWeatherSnapshot(staticDaysRef.current, stateRef.current, payload);
@@ -81,7 +90,10 @@ export function LiveWeatherPage({ children, staticDays }: LiveWeatherPageProps) 
 
       const lastSuccess = stateRef.current?.refreshedAt;
 
-      if (Date.now() - (lastSuccess ? Date.parse(lastSuccess) : 0) >= FOCUS_REFRESH_AGE_MS) {
+      if (
+        stateRef.current?.error ||
+        Date.now() - (lastSuccess ? Date.parse(lastSuccess) : 0) >= FOCUS_REFRESH_AGE_MS
+      ) {
         refreshWeather();
       }
     };

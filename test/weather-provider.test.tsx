@@ -69,11 +69,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function mount() {
+async function mount(testDay = day) {
   await act(async () => {
     container = render(
       <TripProgressProvider>
-        <LiveWeatherPage staticDays={[day]}>
+        <LiveWeatherPage staticDays={[testDay]}>
           <Consumer />
         </LiveWeatherPage>
       </TripProgressProvider>,
@@ -216,4 +216,88 @@ it("does not let a refresh from yesterday hide the new Vienna forecast", async (
   expect(container.textContent).toBe("forecast: 22");
   expect(current.refreshedAt).toBe(midnight);
   expect(current.isRefreshing).toBe(false);
+});
+
+it("replaces a response crossing Vienna midnight before the next trip clock tick", async () => {
+  // The 25-hour fall-back day ends at 23:00 UTC. November 10 then enters the 16-day window.
+  const before = "2026-10-25T22:59:59Z";
+  const after = "2026-10-25T23:00:01Z";
+  const target = { ...day, isoDate: "2026-11-10" };
+  vi.setSystemTime(new Date(before));
+  const late = Promise.withResolvers<Response>();
+
+  const fetcher = vi
+    .fn<typeof fetch>()
+    .mockReturnValueOnce(late.promise)
+    .mockResolvedValueOnce(
+      Response.json({
+        checkedAt: after,
+        days: [{ ...good.days[0], isoDate: target.isoDate, fetchedAt: after }],
+      }),
+    );
+
+  vi.stubGlobal("fetch", fetcher);
+  await mount(target);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2_000);
+    late.resolve(
+      Response.json({
+        checkedAt: before,
+        days: [{ isoDate: target.isoDate, scope: weatherScope(target), status: "outside-window" }],
+      }),
+    );
+  });
+  expect(container.textContent).toBe("forecast: 22");
+  expect(current.error).toBeNull();
+  expect(current.isRefreshing).toBe(false);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(58_000);
+  });
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+const forecast = (time: string) =>
+  Response.json({
+    checkedAt: time,
+    days: [{ ...good.days[0], fetchedAt: time }],
+  });
+
+async function changeVisibility(state: DocumentVisibilityState) {
+  const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+
+  try {
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      await Promise.resolve();
+    });
+  } finally {
+    visibility.mockRestore();
+  }
+}
+
+it("retries a failed midnight refresh on foreground even with a recent last success", async () => {
+  const before = "2026-10-01T21:59:00Z";
+  const midnight = "2026-10-01T22:00:00Z";
+  vi.setSystemTime(new Date(before));
+
+  const fetcher = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(forecast(before))
+    .mockRejectedValueOnce(new Error("Offline"))
+    .mockResolvedValueOnce(forecast(midnight));
+
+  vi.stubGlobal("fetch", fetcher);
+  await mount();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(60_000);
+  });
+  expect(container.textContent).toBe("stale: 22");
+  expect(current.error).not.toBeNull();
+  await changeVisibility("hidden");
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  await changeVisibility("visible");
+  expect(current.refreshedAt).toBe(midnight);
+  expect(current.error).toBeNull();
+  await changeVisibility("visible");
+  expect(fetcher).toHaveBeenCalledTimes(3);
 });
