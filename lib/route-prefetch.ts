@@ -1,3 +1,4 @@
+import simplify from "simplify-js";
 import { PHASES } from "./tripData";
 import { fetchDrivingRoute } from "./routing-service";
 import type { LatLng } from "./routing-service";
@@ -11,6 +12,17 @@ import {
 import { fetchRelationGeometry } from "./overpass-rail-service";
 
 const DEFAULT_SERVICES = { fetchDrivingRoute, fetchRelationGeometry };
+
+// Project to approximate metres at the trip's latitude. Keep bends over 10 m
+// from the simplified line and retain endpoints, even on short segments.
+export function simplifyRoute(route: LatLng[]): LatLng[] {
+  const points = route.map(([lat, lng]) => ({ x: lng * 74000, y: lat * 111000 }));
+
+  return simplify(points, 10, true).map(({ x, y }) => [
+    Number((y / 111000).toFixed(5)),
+    Number((x / 74000).toFixed(5)),
+  ]);
+}
 
 export async function prefetchRoutes(
   trainOnly: boolean,
@@ -28,6 +40,8 @@ export async function prefetchRoutes(
         "Hero drive: OSRM did not return road-following geometry; static routes were not changed",
       );
     }
+
+    heroDriveCoords = simplifyRoute(heroDriveCoords);
 
     const phaseResults = await Promise.all(
       PHASES.map(async (phase) => {
@@ -48,7 +62,7 @@ export async function prefetchRoutes(
                 );
               }
 
-              return [s.id, route] satisfies RouteEntry;
+              return [s.id, simplifyRoute(route)] satisfies RouteEntry;
             }),
         );
 
@@ -76,7 +90,7 @@ export async function prefetchRoutes(
         );
       }
 
-      return [segment.id, route] satisfies RouteEntry;
+      return [segment.id, simplifyRoute(route)] satisfies RouteEntry;
     }),
   );
 

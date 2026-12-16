@@ -273,6 +273,9 @@ importers:
       portless:
         specifier: 0.19.0
         version: 0.19.0
+      simplify-js:
+        specifier: ^1.2.4
+        version: 1.2.4
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -2328,6 +2331,9 @@ packages:
       '@types/node':
         optional: true
 
+  simplify-js@1.2.4:
+    resolution: {integrity: sha512-vITfSlwt7h/oyrU42R83mtzFpwYk3+mkH9bOHqq/Qw6n8rtR7aE3NZQ5fbcyCUVVmuMJR6ynsAhOfK2qoah8Jg==}
+
   sisteransi@2.0.0:
     resolution: {integrity: sha512-2WCqLdt12eN6ehLI50S2/ZxoowXU3DD1KVPRyVP0WEsFahrGZZmCdq1K59qjJljMRIDTwx1D9YaRK+hDneBUMg==}
     engines: {node: '>=20'}
@@ -4060,6 +4066,8 @@ snapshots:
       '@img/sharp-win32-x64': 0.35.6
       '@types/node': 26.6.11
     optional: true
+
+  simplify-js@1.2.4: {}
 
   sisteransi@2.0.0: {}
 
