@@ -47,6 +47,6 @@ pnpm exec e2e-web install chromium --with-deps
 
 On macOS, run `pnpm exec e2e-web install chromium`.
 
-Run `pnpm run ci` to check privacy, lint, formatting, types, the full behavioral suite, the production build, the browser journey and the historical regression proof. Git uses the same command before pushing. The historical check requires a clone with repository history and uses a temporary checkout.
+Run `pnpm run ci` to check privacy, lint, formatting, types, the full behavioral suite, the production build and the browser journey. Git uses the same command before pushing.
 
 Fixed-pixel design tokens intentionally keep controls and maps the same size at the 16px mobile and 19px desktop root font sizes.
