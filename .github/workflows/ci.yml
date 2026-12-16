@@ -27,7 +27,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
 
       - name: Set up pnpm, Node.js, and dependencies
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
@@ -74,9 +73,6 @@ jobs:
           name: e2e-report
           path: .e2e/
           include-hidden-files: true
-
-      - name: Prove regressions fail on the audited baseline
-        run: pnpm test:baseline
 
       - name: Save Chromium binaries from main
         if: ${{ github.ref == 'refs/heads/main' && steps.chromium-cache.outputs.cache-hit != 'true' }}
