@@ -301,3 +301,24 @@ it("retries a failed midnight refresh on foreground even with a recent last succ
   await changeVisibility("visible");
   expect(fetcher).toHaveBeenCalledTimes(3);
 });
+
+it("retires the final forecast at Vienna midnight without polling the archive", async () => {
+  const before = "2026-10-02T21:59:00Z";
+  vi.setSystemTime(new Date(before));
+  const fetcher = vi.fn<typeof fetch>().mockImplementation(() => Promise.resolve(forecast(before)));
+  vi.stubGlobal("fetch", fetcher);
+  await mount();
+  expect(container.textContent).toBe("forecast: 22");
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(60_000);
+  });
+  expect(current.days[0].weatherStatus).toBe("outside-window");
+  expect(current.days[0].weather).toBe(day.weather);
+  expect(current.error).toBeNull();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
+  });
+  await changeVisibility("visible");
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});
