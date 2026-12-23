@@ -342,7 +342,9 @@ export function TripWeatherOutlook() {
           </div>
           <button
             type="button"
-            onClick={() => void refresh()}
+            onClick={() => {
+              refresh().catch(reportError);
+            }}
             disabled={isRefreshing}
             className="min-h-touch rounded-md border border-amber/35 px-4 py-2 text-xs font-medium text-amber transition-colors hover:border-amber/60 hover:text-cream disabled:cursor-wait disabled:opacity-60"
           >

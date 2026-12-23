@@ -43,7 +43,14 @@ export function LiveWeatherPage({ children, staticDays }: LiveWeatherPageProps) 
     setIsRefreshing(true);
 
     async function updateWeather(): Promise<void> {
-      const payload = await fetchWeatherSnapshot(controller.signal).catch(() => null);
+      // Past days only use seasonal guidance, even on a manual refresh.
+      const hasUpcomingWeather = staticDaysRef.current.some(
+        (day) => day.weatherLocation && day.isoDate >= lastRequestDay.current,
+      );
+
+      const payload = hasUpcomingWeather
+        ? await fetchWeatherSnapshot(controller.signal).catch(() => null)
+        : null;
 
       if (controller.signal.aborted) {
         return;
