@@ -139,7 +139,8 @@ export default function HeroMap({ driveCoords, trainRoutes }: HeroMapProps) {
           color={DRIVING_COLOR}
           weight={3}
           opacity={0.9}
-          arrows={{ size: "10px", frequency: "120px", fill: true, yawn: 50 }}
+          arrowSize={10}
+          arrowFrequency={120}
         />
 
         {HERO_TRAIN_SEGMENTS.map((seg) => {
@@ -157,7 +158,8 @@ export default function HeroMap({ driveCoords, trainRoutes }: HeroMapProps) {
               weight={3}
               opacity={0.9}
               dashArray="6 6"
-              arrows={{ size: "9px", frequency: "120px", fill: true, yawn: 50 }}
+              arrowSize={9}
+              arrowFrequency={120}
             />
           );
         })}

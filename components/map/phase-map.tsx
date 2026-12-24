@@ -103,7 +103,8 @@ export default function PhaseMap({
               weight={3}
               opacity={0.7}
               dashArray="8 5"
-              arrows={{ size: "9px", frequency: "100px", fill: true, yawn: 50 }}
+              arrowSize={9}
+              arrowFrequency={100}
             />
           );
         })}
@@ -116,7 +117,8 @@ export default function PhaseMap({
             weight={3}
             opacity={0.8}
             dashArray={i % 2 === 0 ? undefined : "8 5"}
-            arrows={{ size: "8px", frequency: "80px", fill: true, yawn: 50 }}
+            arrowSize={8}
+            arrowFrequency={80}
           />
         ))}
 
@@ -136,7 +138,8 @@ export default function PhaseMap({
               color="#4a7c59"
               weight={4}
               opacity={0.85}
-              arrows={{ size: "8px", frequency: "80px", fill: true, yawn: 50 }}
+              arrowSize={8}
+              arrowFrequency={80}
             />
           );
         })}
