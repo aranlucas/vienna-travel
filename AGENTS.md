@@ -17,28 +17,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Derive timeline events from transport, stays and activities in `lib/timeline-events.ts`.
 - Before changing fixtures, read the [public-data privacy rules](lib/data/README.md).
 
-# Scripts: native first
+# Conventions
 
-Before adding a script file or a package script that runs one, use the first suitable option:
+Run `pnpm run ci` before finishing.
 
-1. An existing tool's flag or subcommand; inspect its `--help`.
-2. Declarative tool configuration.
-3. A maintained tool plugin.
-4. A one-line package script calling a native command.
-5. A Vitest test for assertions.
-6. A custom script for repository-specific behavior only. Its first comment names the native option that could not cover it and why; cover it in Vitest and quote that comment in the PR.
-
-# Libraries first
-
-Prefer existing dependencies, then actively maintained, widely adopted, typed libraries. Reserve custom code for domain logic and glue. Explain dependency choices in the PR; when writing an equivalent by hand, name the library and why it did not fit.
-
-Use `leaflet`/`react-leaflet` for interactive maps, `recharts` for elevation charts, and `zod` for external-service and stored-checklist validation.
-
-## Tests: behavior and contracts
-
-- Before adding a test, name the specific behavior, a credible mistake the test catches, and an independently justified expected result.
-- Prefer small, fast, reliable tests whose failures identify the broken behavior. Use integration/E2E tests for interactions isolated tests cannot establish.
-- Do not reproduce implementation logic in assertions or mocks.
-- Protect contracts, not incidental internal structure.
-- Distinguish temporary development scaffolding from checks worth maintaining.
-- Never delete or weaken a failing test just to make the suite pass.
+- Fixed-pixel design tokens are intentional: controls and maps stay the same size at the 16px mobile and 19px desktop root font sizes.
+- Before adding a script, use an existing tool's flag, config or plugin, a one-line package script, or a Vitest test. A custom script's first comment names the native option that could not cover it and why; test it and quote that comment in the PR.
+- Prefer existing dependencies, then maintained, typed libraries. The PR explains a dependency choice, or why a library did not fit.
+- Name the behavior and credible mistake a new test catches, with an independently justified expected result. Never delete or weaken a failing test to make the suite pass.
