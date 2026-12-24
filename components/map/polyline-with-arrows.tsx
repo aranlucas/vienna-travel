@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
-// eslint-disable-next-line import/no-unassigned-import -- Load the Leaflet augmentation before using or declaring its API.
-import "leaflet-arrowheads";
+import { visibleRouteArrows } from "@/lib/route-arrows";
 
-const DEFAULT_ARROWS: ArrowOptions = { size: "8px", frequency: "100px", fill: true, yawn: 50 };
-
-export type ArrowOptions = Parameters<L.Polyline["arrowheads"]>[0];
+/** Matches the SVG renderer's default padding, so arrows cover everything it draws. */
+const VIEWPORT_PADDING = 0.1;
 
 interface PolylineWithArrowsProps {
   positions: [number, number][];
@@ -16,7 +14,10 @@ interface PolylineWithArrowsProps {
   weight?: number;
   opacity?: number;
   dashArray?: string;
-  arrows?: ArrowOptions;
+  /** Arrow wing length in pixels. */
+  arrowSize?: number;
+  /** Approximate distance between arrows in pixels. */
+  arrowFrequency?: number;
 }
 
 export function PolylineWithArrows({
@@ -25,34 +26,65 @@ export function PolylineWithArrows({
   weight = 3,
   opacity = 0.8,
   dashArray,
-  arrows = DEFAULT_ARROWS,
+  arrowSize = 8,
+  arrowFrequency = 100,
 }: PolylineWithArrowsProps) {
   const map = useMap();
-  const layerRef = useRef<L.Polyline | null>(null);
 
   useEffect(() => {
-    if (layerRef.current) {
-      map.removeLayer(layerRef.current);
-      layerRef.current = null;
-    }
+    const style = { color, weight, opacity, dashArray };
+    const line = L.polyline(positions, style).addTo(map);
 
-    if (positions.length) {
-      const polyline = L.polyline(positions, { color, weight, opacity, dashArray }).arrowheads({
-        ...arrows,
-        color,
+    const arrows = L.polygon([], {
+      ...style,
+      fillOpacity: 1,
+      fillRule: "nonzero",
+      interactive: false,
+    }).addTo(map);
+
+    let projectedZoom: number | null = null;
+    let projected: L.Point[] = [];
+
+    const updateArrows = () => {
+      const zoom = map.getZoom();
+
+      if (zoom !== projectedZoom) {
+        projectedZoom = zoom;
+        projected = L.LineUtil.simplify(
+          positions.map((position) => map.project(position, zoom)),
+          1,
+        );
+      }
+
+      const { min, max } = map.getPixelBounds();
+
+      if (!min || !max) {
+        return;
+      }
+
+      const padding = map.getSize().multiplyBy(VIEWPORT_PADDING).add([arrowSize, arrowSize]);
+
+      const visible = visibleRouteArrows(projected, {
+        size: arrowSize,
+        frequency: arrowFrequency,
+        bounds: { min: min.subtract(padding), max: max.add(padding) },
       });
 
-      polyline.addTo(map);
-      layerRef.current = polyline;
-    }
+      arrows.setLatLngs(
+        visible.map((arrow) => [arrow.map(({ x, y }) => map.unproject([x, y], zoom))]),
+      );
+    };
+
+    // Leaflet also fires moveend after every zoom and resize.
+    map.on("moveend", updateArrows);
+    map.whenReady(updateArrows);
 
     return () => {
-      if (layerRef.current) {
-        map.removeLayer(layerRef.current);
-        layerRef.current = null;
-      }
+      map.off("moveend", updateArrows);
+      arrows.remove();
+      line.remove();
     };
-  }, [positions, color, weight, opacity, dashArray, arrows, map]);
+  }, [positions, color, weight, opacity, dashArray, arrowSize, arrowFrequency, map]);
 
   return null;
 }
