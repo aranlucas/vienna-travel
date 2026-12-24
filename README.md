@@ -17,7 +17,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the URL printed by Portless (normally `https://vienna-travel.localhost`; worktrees can get a branch-specific hostname). On first run it may request `sudo` to bind port 443 and trust a local certificate. Maps need no environment variables; `NEXT_PUBLIC_CARTO_BASEMAP_KEY` optionally adds a key to the CARTO tile requests.
+Open the URL printed by Portless (normally `https://vienna-travel.localhost`; worktrees can get a branch-specific hostname). On first run it may request `sudo` to bind port 443 and trust a local certificate. `pnpm dev` checks [`.env.schema`](.env.schema) with [Varlock](https://varlock.dev) and gets the CARTO key from Infisical, using a login in the maintainer's macOS Keychain. Without that login, run `NO_INFISICAL=true pnpm dev`; maps work without a key, and `NEXT_PUBLIC_CARTO_BASEMAP_KEY` optionally adds one to the CARTO tile requests.
 
 ## Adapt the itinerary
 
