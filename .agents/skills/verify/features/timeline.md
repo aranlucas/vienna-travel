@@ -23,6 +23,7 @@ want 'all events' '[96,11]' "$(drive "$past return [await page.locator('article'
 want 'trains' '["Monday, Sep 07","Tuesday, Sep 08","Sunday, Sep 13"]' "$(drive 'await page.getByRole("button", { name: "Trains", exact: true }).click(); return page.locator("[id^=timeline-day-] h2").allInnerTexts()')"
 want 'only trains' '[4,4]' "$(drive 'return [await page.locator("article").count(), await page.locator("article").getByText("Train", { exact: true }).count()]')"
 shot trains true
+want 'hotels' '[10,10]' "$(drive 'await page.getByRole("button", { name: "Hotels", exact: true }).click(); return [await page.locator("article").count(), await page.locator("article").getByText(/^Check (In|Out)$/).count()]')"
 ```
 
 Jump to September 10 at 8:00, from the hidden state: the past days open and the gondola scrolls into view.

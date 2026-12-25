@@ -63,3 +63,9 @@ it("labels a day with a loaded forecast by its lead time", () => {
 
   expect(shown).toContain("2-day short range");
 });
+
+it("labels a forecast saved in the itinerary as saved, not as a live forecast", () => {
+  const shown = badges({ ...day, weatherSource: "forecast", weatherStatus: "outside-window" });
+
+  expect(shown).toMatch(/Saved forecast$/);
+});

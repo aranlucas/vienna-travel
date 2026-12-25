@@ -23,6 +23,7 @@ want 'city walks' '["Imperial Vienna",16,["#22d3ee","#f472b6"]]' "$(phase Vienna
 want 'driving' '["Turquoise Lakes",11,["#fb923c"]]' "$(phase Salzkammergut)"
 want 'last phase' '["Achensee & Return",6,["#22d3ee","#fb923c"]]' "$(phase Achensee)"
 want 'driving and a hike' '["Tyrolean Alps",9,["#4a7c59","#fb923c"]]' "$(phase Tyrolean)"
+want 'whole route' '["#22d3ee","#fb923c"]' "$(drive 'const map = page.locator(".leaflet-container").first(); await map.scrollIntoViewIfNeeded(); await map.locator(".leaflet-overlay-pane path").first().waitFor(); return [...new Set(await map.locator(".leaflet-overlay-pane path").evaluateAll(all => all.map(path => path.getAttribute("stroke"))))].sort()')"
 drive 'await page.getByRole("tabpanel").locator(".leaflet-container").scrollIntoViewIfNeeded()' > /dev/null
 shot phase
 ```

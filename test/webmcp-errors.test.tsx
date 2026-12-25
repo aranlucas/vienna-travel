@@ -23,7 +23,7 @@ const props = {
 };
 
 // Through the real context: it hides the message of a thrown error from the calling agent.
-async function call(name: string, input: Record<string, string | number>) {
+async function call(name: string, input: Record<string, string | number | null>) {
   const context = document.modelContext;
   const tool = (await context?.getTools())?.find((candidate) => candidate.name === name);
 
@@ -103,4 +103,12 @@ it("still finds a day by date, label and number", async () => {
     "Day 7",
   );
   expect(await call("get_day_plan", { date_or_day: "day 6" })).toHaveProperty("dayLabel", "Day 6");
+});
+
+it.each(["9/10", "9-10", "09/10"])("reads %s as September 10", async (date) => {
+  expect(await call("get_day_plan", { date_or_day: date })).toHaveProperty("dayLabel", "Day 6");
+});
+
+it("gives the weather of all days when the optional day is null", async () => {
+  expect(await call("get_weather_outlook", { date_or_day: null })).toHaveLength(2);
 });

@@ -7,7 +7,7 @@ description: Verify the Austria trip site by driving the production build in a h
 
 `pnpm run ci` covers the suites. This drives the built site that a traveler and a browser agent use. No secrets. Needs Node, pnpm, `jq` and Google Chrome.
 
-Run everything from the repository root in one zsh or bash shell.
+Run everything from the repository root in one zsh or bash shell. macOS's own bash (3.2) loses parts of a long paste: there, copy a block and run `eval "$(pbpaste)"`.
 
 ## Launch
 
@@ -68,7 +68,7 @@ shot() { drive "await page.screenshot({ path: '$RUN/browser/$1.png', fullPage: $
 FENCE='page.setDefaultTimeout(10000); const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNsaGj4DwAFhAKAjM1mJgAAAABJRU5ErkJggg==", "base64"); await page.context().route(u => !u.hostname.endsWith(".localhost"), r => /tile|carto/.test(r.request().url()) ? r.fulfill({ contentType: "image/png", body: pixel }) : r.abort());'
 RULES='--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE *.localhost, EXCLUDE 127.0.0.1'
 checks() {
-  printf '{"browser":{"browserName":"chromium","launchOptions":{"channel":"chrome","args":["%s"]}}}' "$RULES" > "$RUN/browser.json" &&
+  printf '{"browser":{"browserName":"chromium","isolated":false,"userDataDir":"%s","launchOptions":{"channel":"chrome","args":["%s"]}}}' "$RUN/profile" "$RULES" > "$RUN/browser.json" &&
     proxy doctor > "$EVIDENCE/portless.txt" && echo "proxy is ours" &&
     [ "$(proxy list --json | jq -r '.routes[] | "\(.hostname) \(.pid)"')" = "$NAME.localhost $APP" ] && echo "route is ours" &&
     [ "$(lsof -nP -a -p "$(kids "$APP" | paste -sd, -)" -iTCP -sTCP:LISTEN -Fn | grep '^n' | sed 's/:.*//' | sort -u)" = n127.0.0.1 ] && echo "server is loopback only" &&
@@ -102,6 +102,7 @@ strays() {
 }
 cleanup() {
   [ -n "$RUN" ] && [ -f "$RUN/procs" ] || { echo "STOP: no run to clean up; paste the RUN= line first"; return 1; }
+  ps -o pid= -p $$ > /dev/null && lsof -a -p $$ -d cwd -Fp > /dev/null 2>&1 || { echo "STOP: ps or lsof does not work here; nothing was stopped or removed"; return 1; }
   strays; alive | xargs kill 2> /dev/null
   for i in $(seq 20); do [ -z "$(alive)" ] && break; sleep 0.5; done
   strays; alive | xargs kill -9 2> /dev/null; sleep 0.5

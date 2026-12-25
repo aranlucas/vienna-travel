@@ -22,6 +22,9 @@ call() { drive "return page.evaluate(async ([name, input]) => { const context = 
 want 'overview' '["Austria Expedition",4,8,3]' "$(call get_trip_overview '{}' | jq -c '[.trip.title, (.phases | length), (.booked | length), (.stillToBook | length)]')"
 want 'day by date' '["2026-09-10","tyrol"]' "$(call get_day_plan '{ date_or_day: "2026-09-10" }' | jq -c '[.isoDate, .phaseId]')"
 want 'day by number' '2026-09-05' "$(call get_day_plan '{ date_or_day: "Day 1" }' | jq -r .isoDate)"
+want 'day by month and date' '2026-09-10' "$(call get_day_plan '{ date_or_day: "9/10" }' | jq -r .isoDate)"
+want 'weather, one day' '2026-09-10' "$(call get_weather_outlook '{ date_or_day: "2026-09-10" }' | jq -r .isoDate)"
+want 'weather, day is null' '10' "$(call get_weather_outlook '{ date_or_day: null }' | jq length)"
 want 'weather, all days' '10' "$(call get_weather_outlook '{}' | jq length)"
 want 'search' '["2026-09-08"]' "$(call search_trip_plan '{ query: "hallstatt" }' | jq -c '[.matches[].id]')"
 ```

@@ -96,7 +96,11 @@ function normalize(value: string): string {
 }
 
 function findDay(days: DayPlan[], input: string): DayPlan | undefined {
-  const query = normalize(input);
+  // "9/10" is September 10; the dates here are written 09-10.
+  const query = normalize(input).replace(
+    /^(\d{1,2}) (\d{1,2})$/,
+    (_, month: string, date: string) => `${month.padStart(2, "0")} ${date.padStart(2, "0")}`,
+  );
 
   if (!query) {
     return undefined;
@@ -225,7 +229,8 @@ export function TripWebMcp({
     annotations: READ_ONLY_ANNOTATIONS,
     execute: ({ date_or_day }) =>
       answer(() => {
-        if (date_or_day === undefined || date_or_day === "") {
+        // Agents often send null for an optional field.
+        if (!date_or_day) {
           return days.map(weatherForDay);
         }
 

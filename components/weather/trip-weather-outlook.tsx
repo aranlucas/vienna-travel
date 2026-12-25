@@ -136,6 +136,10 @@ function locationLabel(day: DayPlan): string {
 
 type ForecastHorizon = { label: string; className: string };
 
+function hasLiveForecast(day: DayPlan): boolean {
+  return day.weatherSource === "forecast" && hasMeasurement(day.weatherHighC);
+}
+
 function forecastHorizon(day: DayPlan): ForecastHorizon {
   if (day.weatherStatus === "stale" || day.weatherStatus === "unavailable") {
     return {
@@ -144,9 +148,10 @@ function forecastHorizon(day: DayPlan): ForecastHorizon {
     };
   }
 
-  if (day.weatherSource !== "forecast") {
+  if (!hasLiveForecast(day)) {
+    // Some days have a forecast saved in the itinerary; it is not a live one.
     return {
-      label: "Seasonal",
+      label: day.weatherSource === "forecast" ? "Saved forecast" : "Seasonal",
       className: "border-slate-blue/40 bg-slate-blue/20 text-blue-200",
     };
   }
@@ -416,7 +421,7 @@ export function TripWeatherOutlook() {
 }
 
 function DayWeatherCard({ day, unit }: DayWeatherProps) {
-  const isLive = day.weatherSource === "forecast" && hasMeasurement(day.weatherHighC);
+  const isLive = hasLiveForecast(day);
 
   const hints = isLive ? gearHints(day) : [];
   const horizon = forecastHorizon(day);
@@ -493,7 +498,7 @@ function DayWeatherCard({ day, unit }: DayWeatherProps) {
         ) : (
           <div className="mbs-3 flex flex-1 flex-col">
             <div className="text-caption-small tracking-eyebrow text-cream-muted/50 uppercase">
-              Typical September pattern
+              {day.weatherSource === "forecast" ? "Saved forecast" : "Typical September pattern"}
             </div>
             {day.weather && (
               <p className="mbs-2 text-sm leading-relaxed text-cream-muted">{day.weather}</p>

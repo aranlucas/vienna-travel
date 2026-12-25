@@ -23,6 +23,7 @@ day10='const day = page.locator("#weather-outlook summary, summary").filter({ ha
 SEASONAL=$(drive "await page.goto(url); await page.getByRole('button', { name: 'Show past days', exact: true }).click(); await page.getByText('Seasonal guidance loaded').waitFor(); $day10"); echo "$SEASONAL"
 has 'badge' SEASONAL "$SEASONAL"
 lacks 'no forecast badge' FORECAST "$SEASONAL"
+has 'forecast saved in the itinerary' 'SAVED FORECAST' "$(drive 'return page.locator("#weather-outlook summary").filter({ hasText: "Sept 8" }).innerText()')"
 ```
 
 The browser asks for weather only during the trip. Move its clock to September 10. First add a forecast for that day to the real answer, then cut the weather.
@@ -33,6 +34,7 @@ FORECAST=$(drive "await page.goto(url); await page.waitForLoadState('networkidle
 has 'in °F' '50° / 41°' "$FORECAST"
 CELSIUS=$(drive "await page.getByRole('button', { name: '°C' }).click(); $day10"); echo "$CELSIUS"
 has 'in °C' '10° / 5°' "$CELSIUS"
+has 'in °C after a reload' '10° / 5°' "$(drive "await page.reload(); await page.waitForLoadState('networkidle'); $day10")"
 drive 'await page.evaluate(() => localStorage.clear()); await page.unroute("**/api/weather"); await page.route("**/api/weather", route => route.fulfill({ status: 503, json: { error: "down" } }));' > /dev/null
 OUTAGE=$(drive "await page.goto(url); await page.getByText('Latest weather is temporarily unavailable').waitFor(); $day10"); echo "$OUTAGE"
 has 'outage shown' UNAVAILABLE "$OUTAGE"
