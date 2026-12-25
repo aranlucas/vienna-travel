@@ -144,6 +144,13 @@ function forecastHorizon(day: DayPlan): ForecastHorizon {
     };
   }
 
+  if (day.weatherSource !== "forecast") {
+    return {
+      label: "Seasonal",
+      className: "border-slate-blue/40 bg-slate-blue/20 text-blue-200",
+    };
+  }
+
   const lead = day.weatherForecastLeadDays;
 
   if (lead === null || lead === undefined) {

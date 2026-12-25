@@ -2,6 +2,7 @@
 
 import { installWebMCP } from "@mcp-b/webmcp-polyfill";
 import { useWebMCP } from "usewebmcp";
+import { z } from "zod";
 import type { BookingItem, DayPlan, LiveCheckItem } from "@/lib/tripData";
 import { useLiveWeatherDays } from "@/components/weather/live-weather-context";
 
@@ -74,6 +75,11 @@ type TripSummary = {
   travelers: number;
 };
 
+type ToolFailure = {
+  content: { type: "text"; text: string }[];
+  isError: true;
+};
+
 type TripWebMcpProps = {
   trip: TripSummary;
   phases: PhaseSummary[];
@@ -96,13 +102,53 @@ function findDay(days: DayPlan[], input: string): DayPlan | undefined {
     return undefined;
   }
 
+  // A number must match in full: "Sept 1" is not part of "Sept 10".
+  const phrase = new RegExp(String.raw`(?<!\d)${query}(?!\d)`);
+
   return days.find((day) => {
     const dayNumber = day.dayLabel.match(/Day\s+(\d+)/i)?.[1];
 
     return [day.isoDate, day.date, day.dayLabel, day.title, dayNumber ? `day ${dayNumber}` : ""]
       .map(normalize)
-      .some((candidate) => candidate === query || candidate.includes(query));
+      .some((candidate) => phrase.test(candidate));
   });
+}
+
+function requireDay(days: DayPlan[], input: string): DayPlan {
+  const day = findDay(days, readText("date_or_day", input));
+
+  if (!day) {
+    throw new Error(
+      `No trip day matched "${input}". Available dates are ${days.map((item) => item.isoDate).join(", ")}.`,
+    );
+  }
+
+  return day;
+}
+
+/** Agents can send input that breaks the schema: the browser does not check it. */
+function readText(name: string, value: string): string {
+  const parsed = z.string().safeParse(value);
+
+  if (!parsed.success) {
+    throw new Error(`${name} must be text.`);
+  }
+
+  return parsed.data;
+}
+
+/**
+ * Returns a failure as an `isError` result. The browser replaces the message of
+ * a thrown error with "Tool execution failed", so the agent would not see it.
+ */
+function answer<T>(read: () => T): Promise<T | ToolFailure> {
+  try {
+    return Promise.resolve(read());
+  } catch (error) {
+    const text = error instanceof Error ? error.message : String(error);
+
+    return Promise.resolve({ content: [{ type: "text", text }], isError: true });
+  }
 }
 
 function weatherForDay(day: DayPlan) {
@@ -168,18 +214,7 @@ export function TripWebMcp({
       "Returns the complete existing itinerary for one trip day, including timed activities, lodging, notes, carry list, and weather. Use when the user asks what happens on a specific day.",
     inputSchema: DAY_INPUT_SCHEMA,
     annotations: READ_ONLY_ANNOTATIONS,
-    execute: ({ date_or_day }) =>
-      Promise.resolve().then(() => {
-        const day = findDay(days, date_or_day);
-
-        if (!day) {
-          throw new Error(
-            `No trip day matched "${date_or_day}". Available dates are ${days.map((item) => item.isoDate).join(", ")}.`,
-          );
-        }
-
-        return day;
-      }),
+    execute: ({ date_or_day }) => answer(() => requireDay(days, date_or_day)),
   });
 
   useWebMCP({
@@ -189,20 +224,12 @@ export function TripWebMcp({
     inputSchema: WEATHER_INPUT_SCHEMA,
     annotations: READ_ONLY_ANNOTATIONS,
     execute: ({ date_or_day }) =>
-      Promise.resolve().then(() => {
-        if (!date_or_day) {
+      answer(() => {
+        if (date_or_day === undefined || date_or_day === "") {
           return days.map(weatherForDay);
         }
 
-        const day = findDay(days, date_or_day);
-
-        if (!day) {
-          throw new Error(
-            `No trip day matched "${date_or_day}". Available dates are ${days.map((item) => item.isoDate).join(", ")}.`,
-          );
-        }
-
-        return weatherForDay(day);
+        return weatherForDay(requireDay(days, date_or_day));
       }),
   });
 
@@ -213,8 +240,8 @@ export function TripWebMcp({
     inputSchema: SEARCH_INPUT_SCHEMA,
     annotations: READ_ONLY_ANNOTATIONS,
     execute: ({ query }) =>
-      Promise.resolve().then(() => {
-        const normalizedQuery = normalize(query);
+      answer(() => {
+        const normalizedQuery = normalize(readText("query", query));
 
         if (normalizedQuery.length < 2) {
           throw new Error("Search query must contain at least two characters.");

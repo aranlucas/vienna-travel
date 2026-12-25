@@ -44,6 +44,14 @@ test("checklist filtering preserves completion across reload and timeline naviga
   }
 
   await expect(screen.getByRole("navigation", "Jump to trip date")).toBeVisible();
+  // The page is always dark. A light control draws its picker icon black on near-black.
+  expect(
+    await browser.evaluate(() =>
+      [...document.querySelectorAll("input[type=date], input[type=time]")].map(
+        (input) => getComputedStyle(input).colorScheme,
+      ),
+    ),
+  ).toEqual(["dark", "dark"]);
   await screen.getByRole("button", "Trains", { exact: true }).tap();
   await expect(screen.getByText("Tuesday, Sep 08", { exact: true })).toBeVisible();
   await screen.getByRole("link", "Trip Overview", { exact: true }).tap();
