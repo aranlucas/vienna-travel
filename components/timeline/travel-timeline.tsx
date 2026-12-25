@@ -373,7 +373,7 @@ export function TravelTimeline({ events }: TravelTimelineProps) {
               min={firstEventDate}
               max={lastEventDate}
               onChange={(event) => setJumpDate(event.target.value)}
-              className="min-h-touch rounded-lg border border-forest-green/40 bg-dark-surface px-3 py-2 text-sm text-cream transition-colors outline-none focus:border-amber/60"
+              className="min-h-touch rounded-lg border border-forest-green/40 bg-dark-surface px-3 py-2 text-sm text-cream scheme-dark transition-colors outline-none focus:border-amber/60"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs text-cream-muted">
@@ -382,7 +382,7 @@ export function TravelTimeline({ events }: TravelTimelineProps) {
               type="time"
               value={jumpTime || viennaNow.time}
               onChange={(event) => setJumpTime(event.target.value)}
-              className="min-h-touch rounded-lg border border-forest-green/40 bg-dark-surface px-3 py-2 text-sm text-cream transition-colors outline-none focus:border-amber/60"
+              className="min-h-touch rounded-lg border border-forest-green/40 bg-dark-surface px-3 py-2 text-sm text-cream scheme-dark transition-colors outline-none focus:border-amber/60"
             />
           </label>
           <button
